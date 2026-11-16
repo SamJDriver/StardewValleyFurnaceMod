@@ -1,40 +1,57 @@
 {
 	"OreCoalCosts": [
 		{
-			"QualifiedItemId": "(O)378",
-			"CoalRequiredToSmelt": 1
+			"QualifiedItemId": "(O)378", // copper
+			"CoalRequiredToSmelt": 1,
+			"ItemConversionFactor":  5
 		},
 		{
 			"QualifiedItemId": "(O)380",
-			"CoalRequiredToSmelt": 1
+			"CoalRequiredToSmelt": 1,
+			"ItemConversionFactor": 5
+
 		},
 		{
 			"QualifiedItemId": "(O)384",
-			"CoalRequiredToSmelt": 1
+			"CoalRequiredToSmelt": 1,
+			"ItemConversionFactor": 5
+
 		},
 		{
 			"QualifiedItemId": "(O)386",
-			"CoalRequiredToSmelt": 1
+			"CoalRequiredToSmelt": 1,
+			"ItemConversionFactor": 5
+
 		},
 		{
 			"QualifiedItemId": "(O)909",
-			"CoalRequiredToSmelt": 1
+			"CoalRequiredToSmelt": 1,
+			"ItemConversionFactor": 5
+
 		},
 		{
 			"QualifiedItemId": "(O)80",
-			"CoalRequiredToSmelt": 1
+			"CoalRequiredToSmelt": 1,
+			"ItemConversionFactor": 5
+
 		},
 		{
 			"QualifiedItemId": "(O)82",
-			"CoalRequiredToSmelt": 1
+			"CoalRequiredToSmelt": 1,
+			"ItemConversionFactor": 5
+
 		},
 		{
 			"QualifiedItemId": "(O)74",
-			"CoalRequiredToSmelt": 1
+			"CoalRequiredToSmelt": 1,
+			"ItemConversionFactor": 5
+
 		},
 		{
 			"QualifiedItemId": "(O)458",
-			"CoalRequiredToSmelt": 1
+			"CoalRequiredToSmelt": 1,
+			"ItemConversionFactor": 5
+
 		}
 	]
 }

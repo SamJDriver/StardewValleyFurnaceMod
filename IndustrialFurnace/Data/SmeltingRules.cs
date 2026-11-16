@@ -2,6 +2,6 @@
 
 public class SmeltingRules
 {
-    public List<OreCoalCost> OreCoalCosts { get; set; } = new();
+    public List<OreSmeltingRule> OreCoalCosts { get; set; } = new();
 }
 

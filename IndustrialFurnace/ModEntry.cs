@@ -9,6 +9,8 @@ using StardewModdingAPI.Utilities;
 using StardewValley;
 using StardewValley.Buildings;
 using StardewValley.Menus;
+using StardewValley.Objects;
+using FurnaceConstants = FurnaceSmokeStack.Data.FurnaceConstants;
 
 namespace FurnaceSmokeStack;
 
@@ -22,11 +24,8 @@ public class ModEntry : Mod
         = new PerScreen<List<Logic.IndustrialFurnace>>(() => new List<Logic.IndustrialFurnace>());
     private SmeltingRules? _smeltingRules;
 
-
-    private bool _insufficientCoalFlag = false;
-    //private string _movedItemQualifiedId = "";
-    //private int _quantityOfOreMoved = 0;
-    //pivate int _
+    private const string TargetModUniqueId = "Vechio.MEGAFurnace";
+    private const string TargetModFolderName = "Industrial Furnace - Good Working Version";
 
     public override void Entry(IModHelper helper)
     {
@@ -34,7 +33,6 @@ public class ModEntry : Mod
         config = helper.ReadConfig<ModConfig>();
 
         this._smeltingRules = helper.Data.ReadJsonFile<SmeltingRules>("assets/SmeltingRules.json");
-
 
         helper.Events.GameLoop.SaveLoaded += this.OnSaveLoaded;
         helper.Events.GameLoop.UpdateTicked += this.OnUpdateTicked;
@@ -124,79 +122,6 @@ public class ModEntry : Mod
 
 
     /// <summary>
-    /// Check to see if the player places an item in a furnace chest. If they did, remove the relevant amount of coal from 
-    /// the player's inventory
-    /// </summary>
-    /// <param name="sender"></param>
-    /// <param name="e"></param>
-    //private void OnPlayerInventoryChanged(object sender, InventoryChangedEventArgs e)
-    //{
-    //    if ((!Game1.player.currentLocation.IsBuildableLocation())
-    //        || _onScreenFurnaces.Value.Count() <= 0
-    //        || (!_onScreenFurnaces.Value.Any(f => f.IsInputChestOpenFlag)))
-    //    {
-    //        return;
-    //    }
-
-    //    int totalOresPlaced = 0;
-    //    string movedItemQualifiedId = "";
-
-    //    // 1. Handle full stacks moved (Slot cleared)
-    //    foreach (Item item in e.Removed)
-    //    {
-    //        if (_smeltingRules.OreCoalCosts.Any(o => o.QualifiedItemId == item.QualifiedItemId))
-    //        {
-    //            totalOresPlaced += item.Stack;
-    //            movedItemQualifiedId = item.QualifiedItemId;
-    //        }
-    //    }
-
-    //    // 2. Handle partial stacks moved (Stack reduced)
-    //    foreach (ItemStackSizeChange change in e.QuantityChanged)
-    //    {
-    //        if (_smeltingRules.OreCoalCosts.Any(o => o.QualifiedItemId == change.Item.QualifiedItemId) && change.NewSize < change.OldSize)
-    //        {
-    //            totalOresPlaced += (change.OldSize - change.NewSize);
-    //            movedItemQualifiedId = change.Item.QualifiedItemId;
-    //        }
-    //    }
-
-    //    if (totalOresPlaced > 0)
-    //    {
-    //        this._movedItemQualifiedId = movedItemQualifiedId;
-    //        this._quantityOfOreMoved = totalOresPlaced;
-
-    //        int amountOfCoalToRemove = (_smeltingRules.OreCoalCosts.First(o => o.QualifiedItemId == movedItemQualifiedId).CoalRequiredToSmelt) * (totalOresPlaced);
-    //        int playerHeldAmountOfCoal = Utils.GetHeldCountOfItem("(O)382");
-
-    //        if (amountOfCoalToRemove <= playerHeldAmountOfCoal)
-    //        {
-    //            Utils.RemoveItemFromPlayerInventory("(O)382", amountOfCoalToRemove);
-    //        }
-    //        else
-    //        {
-    //            Game1.addHUDMessage(new HUDMessage("Insufficient amount of coal", HUDMessage.error_type));
-    //            //Utils.AddItemToPlayer(movedItemQualifiedId, totalOresPlaced);
-    //            this._insufficientCoalFlag = true;
-
-
-    //            foreach(var item in e.Removed)
-    //            {
-    //                item.Stack = 0;
-    //            }
-
-    //            foreach (var item in e.Added)
-    //            {
-
-    //                item.Stack = 0;
-    //            }
-
-    //        }
-    //    }
-    //}
-
-
-    /// <summary>
     /// Check if the player clicked on an item in their inventory or chest. Then run the coal calculations
     /// </summary>
     /// <param name="sender"></param>
@@ -218,6 +143,22 @@ public class ModEntry : Mod
 
         var grabMenu = (Game1.activeClickableMenu as ItemGrabMenu)!;
 
+        //if (grabMenu.context is Chest)
+        //    return;
+
+
+        var targetBuilding = _onScreenFurnaces.Value.FirstOrDefault(o => o.IsInputChestOpenFlag);
+        if (targetBuilding == null)
+        {
+            return;
+        }
+
+        // Try adding only the restricted limit to the chest    
+        var targetChest = targetBuilding.GetBuildingChest("Vechio.MEGAFurnace_Furnace.InputBox");
+        if (targetChest == null)
+        {
+            return;
+        }
 
         // Check player's bottom inventory grid
         ClickableComponent? playerSlot = grabMenu.inventory.inventory.FirstOrDefault(c => c.containsPoint(x, y));
@@ -229,30 +170,61 @@ public class ModEntry : Mod
         int index = int.Parse(playerSlot.name);
         Item? item = Game1.player.Items?.ElementAtOrDefault(index);
 
-        if (item != null)
+        if (item == null)
         {
-            this.Monitor.Log($"Released over player item: {item.DisplayName}", LogLevel.Debug);
+            return;
+        }
+        this.Monitor.Log($"Released over player item: {item.DisplayName}", LogLevel.Debug);
 
-            int itemCount = e.Button == SButton.MouseRight ? 1 : item.Stack;
-            int amountOfCoalToRemove = (_smeltingRules.OreCoalCosts.First(o => o.QualifiedItemId == item.QualifiedItemId).CoalRequiredToSmelt) * (itemCount);
-            int playerHeldAmountOfCoal = Utils.GetHeldCountOfItem("(O)382");
+        int itemCount = e.Button == SButton.MouseRight ? 1 : item.Stack;
 
-            if (amountOfCoalToRemove <= playerHeldAmountOfCoal)
-            {
-                Utils.RemoveItemFromPlayerInventory("(O)382", amountOfCoalToRemove);
-                this._insufficientCoalFlag = false;
-
-            }
-            else
-            {
-                Game1.addHUDMessage(new HUDMessage("Insufficient amount of coal", HUDMessage.error_type));
-                this._insufficientCoalFlag = true;
-                this.Helper.Input.Suppress(e.Button);
-            }
-
-
+        OreSmeltingRule? selectedItemSmeltingRule = _smeltingRules?.OreCoalCosts?.FirstOrDefault(o => o.QualifiedItemId == item.QualifiedItemId);
+        if (selectedItemSmeltingRule == null)
+        {
+            this.Helper.Input.Suppress(e.Button);
+            Game1.addHUDMessage(new HUDMessage("Unable to smelt that item", HUDMessage.error_type));
+            return;
         }
 
+        if (item.Stack < selectedItemSmeltingRule.ItemConversionFactor)
+        {
+            this.Helper.Input.Suppress(e.Button);
+            Game1.addHUDMessage(new HUDMessage("Must deposit at least " + selectedItemSmeltingRule.ItemConversionFactor, HUDMessage.error_type));
+            return;
+        }
+
+
+        int remainderCount = itemCount % selectedItemSmeltingRule.ItemConversionFactor;
+        int toDepositCount = item.Stack - remainderCount;
+
+        int amountOfCoalToRemove = selectedItemSmeltingRule.CoalRequiredToSmelt * toDepositCount;
+        int playerHeldAmountOfCoal = Utils.GetHeldCountOfItem(FurnaceConstants.COAL_OBJECT_ID);
+
+        if (amountOfCoalToRemove > playerHeldAmountOfCoal)
+        {
+
+            Game1.addHUDMessage(new HUDMessage("Insufficient amount of coal", HUDMessage.error_type));
+            this.Helper.Input.Suppress(e.Button);
+            return;
+        }
+
+        Utils.RemoveItemFromPlayerInventory(FurnaceConstants.COAL_OBJECT_ID, amountOfCoalToRemove);
+        if (remainderCount >= 0)
+        {
+            // Prevent the game's default transfer behavior from eating the whole stack
+            this.Helper.Input.Suppress(e.Button);
+
+            // Create the split item pieces
+            Item itemToAdd = item.getOne();
+            itemToAdd.Stack = toDepositCount;
+
+
+            targetChest.addItem(itemToAdd);
+            grabMenu.ItemsToGrabMenu.actualInventory = targetChest.GetItemsForPlayer();
+
+            // Update player inventory with the leftover pieces
+            Utils.RemoveItemFromPlayerInventory(item.QualifiedItemId, toDepositCount);
+        }
     }
 
 

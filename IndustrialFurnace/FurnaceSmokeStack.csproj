@@ -17,4 +17,10 @@
     </None>
   </ItemGroup>
 
+  <ItemGroup>
+    <Reference Update="SMAPI.Toolkit.CoreInterfaces">
+      <Private>True</Private>
+    </Reference>
+  </ItemGroup>
+
 </Project>
